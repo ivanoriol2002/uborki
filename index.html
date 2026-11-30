@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Квартиры</title>
+<link rel="preconnect" href="https://136-113-116-162.sslip.io">
 <link rel="preconnect" href="https://script.google.com">
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <link rel="dns-prefetch" href="https://script.googleusercontent.com">
@@ -443,7 +444,9 @@ const INIT = (() => {
   return out;
 })();
 // адрес скрипта: из ссылки (?api=…), а если его там нет — этот (для кнопки «Открыть» в профиле бота)
-const API_DEFAULT = 'https://script.google.com/macros/s/AKfycbwN1T1SNz2RzLm78sPtLvoII0GsWTnXn5csP1zV5c478cs16OLkX_9iCMtr4XCz6ze8/exec';
+// с 30.11.2026 — свой сервер (Google Cloud); запасной адрес Apps Script:
+// https://script.google.com/macros/s/AKfycbwN1T1SNz2RzLm78sPtLvoII0GsWTnXn5csP1zV5c478cs16OLkX_9iCMtr4XCz6ze8/exec
+const API_DEFAULT = 'https://136-113-116-162.sslip.io/api';
 const API = new URLSearchParams(location.search).get('api') || API_DEFAULT;
 let state = null;                     // данные с сервера
 let UID = INIT.uid;
