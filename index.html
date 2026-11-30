@@ -408,6 +408,10 @@
   #ptr.spin .ic { animation: rot .8s linear infinite; }
   @keyframes rot { to { transform: rotate(360deg); } }
   body.stale .card .mini, body.stale .box .mini { opacity: .5; }
+
+  /* кнопки-«таблетки» внутри карточек и блоков: тот же радиус 12, что у полей и плашек внутри (вместо полного скругления) */
+  .card .mini, .box .mini, .sheet-panel .mini { border-radius: 12px; }
+  .row3 .mini { border-radius: 12px; }
 </style>
 </head>
 <body>
