@@ -412,10 +412,50 @@
   /* кнопки-«таблетки» внутри карточек и блоков: тот же радиус 12, что у полей и плашек внутри (вместо полного скругления) */
   .card .mini, .box .mini, .sheet-panel .mini { border-radius: 12px; }
   .row3 .mini { border-radius: 12px; }
+
+  /* ================= зима и праздники (1 декабря — 14 января) ================= */
+  #snow { position: fixed; inset: 0; z-index: -1; pointer-events: none; display: none; }
+  body.winter #snow { display: block; }
+  body.winter { --orb1: rgba(110,170,255,.30); --orb2: rgba(185,215,255,.28); --orb3: rgba(220,70,80,.10); }
+  :root[data-theme="dark"] body.winter { --orb1: rgba(90,140,255,.22); --orb2: rgba(150,190,255,.12); --orb3: rgba(230,80,90,.08); }
+  /* гирлянда под шапкой: два набора лампочек мигают по очереди */
+  body.winter header::before, body.winter header::after { content: ""; position: absolute; left: 0; right: 0; bottom: -10px; height: 14px; pointer-events: none;
+    background-repeat: repeat-x; background-size: 72px 14px; }
+  body.winter header::before { background-image:
+      radial-gradient(circle at 9px 9px, #ff5a5f 3.2px, rgba(255,90,95,.35) 4.5px, transparent 6px),
+      radial-gradient(circle at 45px 9px, #ffd25a 3.2px, rgba(255,210,90,.35) 4.5px, transparent 6px),
+      linear-gradient(transparent 4px, rgba(60,90,60,.45) 4px, rgba(60,90,60,.45) 5px, transparent 5px);
+    animation: tw1 1.6s ease-in-out infinite; }
+  body.winter header::after { background-image:
+      radial-gradient(circle at 27px 9px, #4fd18b 3.2px, rgba(79,209,139,.35) 4.5px, transparent 6px),
+      radial-gradient(circle at 63px 9px, #5aa8ff 3.2px, rgba(90,168,255,.35) 4.5px, transparent 6px);
+    animation: tw1 1.6s ease-in-out .8s infinite; }
+  @keyframes tw1 { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+  /* праздничная карточка */
+  .xmas { position: relative; overflow: hidden; border-radius: var(--radius); padding: 16px 18px 15px; margin: 16px 0 12px; color: #fff;
+    background: radial-gradient(120% 140% at 100% 0%, #2f5fc4 0%, #1b2f6e 45%, #121a3d 100%); box-shadow: 0 8px 24px rgba(20,40,110,.28); }
+  .xmas::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .9;
+    background-image: radial-gradient(1.2px 1.2px at 12% 22%, #fff, transparent), radial-gradient(1px 1px at 30% 70%, #fff, transparent),
+      radial-gradient(1.4px 1.4px at 52% 18%, #fff, transparent), radial-gradient(1px 1px at 68% 56%, #fff, transparent),
+      radial-gradient(1.2px 1.2px at 84% 30%, #fff, transparent), radial-gradient(1px 1px at 92% 78%, #fff, transparent),
+      radial-gradient(1px 1px at 40% 40%, rgba(255,255,255,.7), transparent), radial-gradient(1px 1px at 22% 88%, rgba(255,255,255,.7), transparent); }
+  .xmas .tree { position: absolute; right: 12px; bottom: -6px; font-size: 64px; line-height: 1; filter: drop-shadow(0 4px 10px rgba(0,0,0,.35)); }
+  .xmas .tree i { position: absolute; left: 50%; top: -2px; transform: translateX(-50%); font-style: normal; font-size: 18px; animation: star 2.4s ease-in-out infinite; }
+  @keyframes star { 0%, 100% { opacity: 1; transform: translateX(-50%) scale(1); } 50% { opacity: .55; transform: translateX(-50%) scale(.85); } }
+  .xmas .k { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; opacity: .75; }
+  .xmas .big2 { font-size: 26px; font-weight: 800; letter-spacing: -.02em; margin: 2px 0 6px; padding-right: 72px; }
+  .xmas .msg { font-size: 15px; line-height: 1.35; opacity: .92; padding-right: 64px; }
+  /* праздники в календаре */
+  .d { position: relative; }
+  .d .hol { position: absolute; top: 0; right: 2px; font-size: 11px; line-height: 1; font-style: normal; }
+  /* салют после «Готово» */
+  .burst { position: fixed; z-index: 30; pointer-events: none; font-size: 18px; line-height: 1; will-change: transform, opacity; }
+  @media (prefers-reduced-motion: reduce) { #snow { display: none !important; } }
 </style>
 </head>
 <body>
 <div id="bgfx"></div>
+<canvas id="snow"></canvas>
 <div id="ptr"></div>
 <header><button id="back" hidden>‹ Назад</button><h1>Квартиры</h1><span id="sync"></span></header>
 <main id="list"><p class="empty">Загрузка…</p></main>
@@ -790,13 +830,13 @@ let prefsTimer = null;
 function savePrefs() {
   clearTimeout(prefsTimer);
   prefsTimer = setTimeout(() => STORE.set('prefs', { tab: ui.tab, bkView: ui.bkView, bkApt: ui.bkApt, bkMode: ui.bkMode, mTab: ui.mTab,
-    ordApt: ui.ordApt, sel: ui.sel, month: ui.month, at: Date.now() }), 300);
+    ordApt: ui.ordApt, sel: ui.sel, month: ui.month, winter: ui.winter || '', at: Date.now() }), 300);
 }
 function loadPrefs() {
   const pr = STORE.get('prefs');
   if (!pr) return;
   ['tab', 'bkView', 'bkMode', 'mTab'].forEach(k => { if (pr[k]) ui[k] = pr[k]; });
-  ['bkApt', 'ordApt'].forEach(k => { if (typeof pr[k] === 'string') ui[k] = pr[k]; });
+  ['bkApt', 'ordApt', 'winter'].forEach(k => { if (typeof pr[k] === 'string') ui[k] = pr[k]; });
   if (pr.sel && Date.now() - pr.at < 30 * 60000) { ui.sel = pr.sel; ui.month = pr.month || pr.sel.slice(0, 7); }
 }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -991,6 +1031,91 @@ function skeleton() {
     '<div class="card"><div class="skel"><i></i><i></i><i></i><i></i></div></div>';
 }
 
+/* ---------- зима и праздники: с 1 декабря по 14 января (Старый Новый год), выключается во вкладке «Ещё» ---------- */
+const isWinterSeason = () => { const md = todayLocal().slice(5); return md >= '12-01' || md <= '01-14'; };
+const winterOn = () => isWinterSeason() && ui.winter !== 'off';
+function plural(n, a, b, c) { const m10 = n % 10, m100 = n % 100; return m10 === 1 && m100 !== 11 ? a : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? b : c; }
+const HOLIDAYS = { '12-31': '🎄', '01-01': '🎆', '01-07': '⭐', '01-13': '✨' };
+const MAID_WISHES = [
+  'Спасибо, что гости заезжают в чистоту и уют ✨',
+  'Зимой гости особенно ценят тёплый плед и горячий чай',
+  'Каждая уборка — чей-то идеальный праздник в Минске',
+  'На улице морозно — не забудьте тёплые перчатки ❄️',
+  'Пусть декабрь будет спокойным, а уборки — быстрыми',
+  'Скоро праздники и много гостей — вы отлично справляетесь!',
+  'Горячий чай после уборки — лучшая награда ☕',
+  'Блестящие зеркала — лучшее новогоднее украшение',
+  'Снег на ботинках гостей — коврик у двери спасает пол',
+  'Спасибо за вашу работу в этом году 💛',
+  'Пусть в новом году всё получается легко',
+  'Чистая квартира — первый подарок гостям на праздники 🎁',
+];
+/** Заголовок праздничной карточки по дате. */
+function xmasHead(t) {
+  const md = t.slice(5), y = +t.slice(0, 4);
+  if (md === '12-31') return ['31 декабря', 'Новый год уже сегодня ночью!'];
+  if (md >= '12-01') { const n = Math.round((Date.UTC(y + 1, 0, 1) - Date.UTC(y, +t.slice(5, 7) - 1, +t.slice(8))) / 864e5);
+    return ['до Нового года', n + ' ' + plural(n, 'день', 'дня', 'дней')]; }
+  if (md === '01-01') return ['1 января', 'С Новым ' + y + ' годом!'];
+  if (md === '01-07') return ['7 января', 'С Рождеством!'];
+  if (md === '01-13' || md === '01-14') return ['Старый Новый год', 'Ещё раз с праздником!'];
+  return ['праздники', 'С Новым годом!'];
+}
+function xmasCard() {
+  if (!winterOn() || !state || ui.sel !== state.today) return '';
+  const t = state.today, hd = xmasHead(t);
+  const day = Math.floor(Date.UTC(+t.slice(0, 4), +t.slice(5, 7) - 1, +t.slice(8)) / 864e5);
+  let msg = MAID_WISHES[day % MAID_WISHES.length];
+  if (ownerView() && state.owner) { // Ивану — сколько броней на праздники
+    const y = +t.slice(5, 7) === 12 ? +t.slice(0, 4) : +t.slice(0, 4) - 1, from = y + '-12-29', to = (y + 1) + '-01-08';
+    const n = state.owner.bookings.filter(b => isLive(b.status) && b.checkIn < to && b.checkOut > from).length;
+    msg = 'На праздники (29.12–08.01) броней: ' + n + '. Пакет на Новый год — минимум 2 ночи.';
+  }
+  return '<div class="xmas"><div class="tree">🎄<i>⭐</i></div><div class="k">' + esc(hd[0]) + '</div><div class="big2">' + esc(hd[1]) + '</div><div class="msg">' + esc(msg) + '</div></div>';
+}
+/** Снег на фоне: лёгкий холст за карточками, ~40 снежинок, на паузе, когда приложение свёрнуто. */
+const snow = { on: false, flakes: [], raf: 0, last: 0 };
+function snowStart() {
+  if (snow.on || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+  const c = document.getElementById('snow'), x = c.getContext('2d');
+  const fit = () => { const d = Math.min(2, window.devicePixelRatio || 1); c.width = innerWidth * d; c.height = innerHeight * d; x.setTransform(d, 0, 0, d, 0, 0); };
+  fit(); addEventListener('resize', fit);
+  snow.flakes = Array.from({ length: 42 }, () => ({ x: Math.random() * innerWidth, y: Math.random() * innerHeight, r: 1 + Math.random() * 2.6,
+    v: 12 + Math.random() * 28, w: Math.random() * 6.28, a: .35 + Math.random() * .5 }));
+  snow.on = true;
+  const dark = () => document.documentElement.dataset.theme === 'dark';
+  const step = ts => {
+    if (!snow.on) return;
+    snow.raf = requestAnimationFrame(step);
+    if (document.hidden || ts - snow.last < 33) return; // ~30 кадров в секунду — бережём батарею
+    const dt = Math.min(.1, (ts - (snow.last || ts)) / 1000); snow.last = ts;
+    x.clearRect(0, 0, innerWidth, innerHeight);
+    const col = dark() ? '255,255,255' : '150,185,235';
+    snow.flakes.forEach(f => {
+      f.y += f.v * dt; f.w += dt; f.x += Math.sin(f.w) * 12 * dt;
+      if (f.y > innerHeight + 5) { f.y = -5; f.x = Math.random() * innerWidth; }
+      x.beginPath(); x.arc(f.x, f.y, f.r, 0, 6.283); x.fillStyle = 'rgba(' + col + ',' + f.a + ')'; x.fill();
+    });
+  };
+  snow.raf = requestAnimationFrame(step);
+}
+function snowStop() { snow.on = false; cancelAnimationFrame(snow.raf); const c = document.getElementById('snow'); c.getContext('2d').clearRect(0, 0, c.width, c.height); }
+function applyWinter() { const on = winterOn(); document.body.classList.toggle('winter', on); if (on) snowStart(); else snowStop(); }
+/** Маленький салют из снежинок и звёздочек от кнопки. */
+function burst(el) {
+  if (!winterOn() || !el || !el.getBoundingClientRect || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+  const r = el.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, sym = ['❄', '✨', '⭐', '❄', '🎉'];
+  for (let i = 0; i < 18; i++) {
+    const s = document.createElement('span'); s.className = 'burst'; s.textContent = sym[i % sym.length];
+    s.style.left = cx + 'px'; s.style.top = cy + 'px'; document.body.appendChild(s);
+    const ang = (i / 18) * 6.283 + Math.random() * .4, dist = 70 + Math.random() * 70;
+    const an = s.animate([{ transform: 'translate(-50%,-50%) scale(.6)', opacity: 1 },
+      { transform: 'translate(calc(-50% + ' + Math.cos(ang) * dist + 'px), calc(-50% + ' + (Math.sin(ang) * dist - 30) + 'px)) scale(1.1) rotate(' + (Math.random() * 180) + 'deg)', opacity: 0 }],
+      { duration: 900 + Math.random() * 500, easing: 'cubic-bezier(.2,.7,.3,1)' });
+    an.onfinish = () => s.remove();
+  }
+}
+
 /* ---------- календарь: неделя, по нажатию на название месяца — весь месяц ---------- */
 function dotsMap() {
   const m = {};
@@ -1003,6 +1128,7 @@ function dayBtn(iso, map, withWd) {
   const na = iso > until();
   const cls = ['d', iso < state.today ? 'past' : '', na ? 'na' : '', iso === state.today ? 'today' : '', iso === ui.sel ? 'sel' : ''].join(' ');
   return '<button class="' + cls + '" data-act="day" data-date="' + iso + '">' + (withWd ? '<span class="w">' + wd(iso) + '</span>' : '') +
+    (winterOn() && HOLIDAYS[iso.slice(5)] ? '<i class="hol">' + HOLIDAYS[iso.slice(5)] + '</i>' : '') +
     '<span class="n">' + Number(iso.slice(8)) + '</span><span class="dots">' +
     (na ? '' : (map[iso] || []).map(c => '<i class="dot ' + c + '"></i>').join('')) + '</span></button>';
 }
@@ -1703,6 +1829,11 @@ function homeBtn() {
   return can ? '<div class="box"><div class="title">Значок на экране «Домой»</div><div class="muted">Приложение будет открываться с рабочего стола, как обычное.</div>' +
     '<button class="btn sec" data-act="addHome">' + ic('pin') + 'Добавить значок</button></div>' : '';
 }
+function winterBox() {
+  if (!isWinterSeason()) return '';
+  return '<div class="box"><div class="title">Новогоднее оформление</div><div class="muted">Снег, гирлянда и праздничная карточка — до 14 января.</div>' +
+    '<button class="btn sec" data-act="winter">' + (ui.winter === 'off' ? '❄️ Включить' : 'Выключить') + '</button></div>';
+}
 function tabMore(o) {
   const st = o.settings;
   return '<div class="box"><div class="title">Данные</div><div class="kv"><span class="muted">Брони обновлены</span><span>' + esc(o.lastSync || '—') + '</span></div>' +
@@ -1715,7 +1846,7 @@ function tabMore(o) {
     '<div class="grid2"><label class="f">Уборка, BYN<input id="st-fee" inputmode="decimal" value="' + esc(st.cleanFee) + '"></label>' +
     '<label class="f">Курс: 1 BYN = … ₽<input id="st-rate" inputmode="decimal" value="' + esc(st.rate) + '"></label></div>' +
     '<label class="f">Коммуналка в месяц за все квартиры, BYN<input id="st-util" inputmode="decimal" value="' + esc(st.utilities) + '"></label>' +
-    '<button class="btn sec" data-act="saveSettings">Сохранить настройки</button></div></div>' + homeBtn() +
+    '<button class="btn sec" data-act="saveSettings">Сохранить настройки</button></div></div>' + homeBtn() + winterBox() +
     '<div class="box"><div class="title">Вид</div><button class="btn sec" data-act="asMaid">' + ic('eye') + 'Посмотреть глазами горничной</button></div>';
 }
 
@@ -1776,7 +1907,7 @@ function tabMaidMore(m) {
     '<li>Покупку добавляйте с фото чека — кнопка «Покупка» в карточке квартиры.</li>' +
     '<li>Что закончилось — отмечайте на вкладке «Заказ». Иван закажет и отметит, когда привезут.</li>' +
     '<li>Сломалось или грязно после гостей — «Проблема» с фото, Иван получит сразу.</li>' +
-    '<li>Нет интернета — нажимайте как обычно, всё отправится, когда сеть появится.</li></ol></div>' + homeBtn() +
+    '<li>Нет интернета — нажимайте как обычно, всё отправится, когда сеть появится.</li></ol></div>' + homeBtn() + winterBox() +
     (isOwner() ? '<div class="box"><button class="btn sec" data-act="asMaid">Вернуться в свой режим</button></div>' : '');
 }
 
@@ -1804,7 +1935,7 @@ function syncBack() {
 function cleanScreen() {
   const sel = ui.sel;
   const dayItems = state.items.filter(i => i.date === sel);
-  let h = (ownerView() ? ownerToday(sel, dayItems) : '') + calendar();
+  let h = (ownerView() ? ownerToday(sel, dayItems) : '') + xmasCard() + calendar();
   h += '<h2>' + esc(dayTitle(sel)) + (sel === state.today ? ' · сегодня' : '') + '</h2>';
   if (sel > until()) {
     const u = until();
@@ -2127,6 +2258,7 @@ document.addEventListener('click', async e => {
     return render();
   }
   if (a === 'day') { pick(); ui.sel = b.dataset.date; ui.month = ui.sel.slice(0, 7); ui.calOpen = false; if (ui.tab !== 'clean') { ui.tab = 'clean'; ui.sub = ''; } return render(); }
+  if (a === 'winter') { ui.winter = ui.winter === 'off' ? '' : 'off'; applyWinter(); savePrefs(); return render(); }
   if (a === 'addHome') { try { tg.addToHomeScreen(); } catch (err) { toast('Не получилось — обновите Telegram', true); } return; }
   if (a === 'syncNow') { setSync('Обновляю брони…'); send('sync', {}, isOwner() ? 'own' : 'maid', 'Обновлено'); return; }
 
@@ -2172,7 +2304,7 @@ document.addEventListener('click', async e => {
     return;
   }
   if (a === 'done') {
-    item.done = nowShort(); ok();
+    item.done = nowShort(); ok(); burst(b);
     return deferSend('done', { key: key }, key, 'Готово! Иван получит отчёт', () => { const x = findItem(key); if (x) x.done = ''; });
   }
   if (a === 'undo') {
@@ -2256,6 +2388,7 @@ function start() {
   started = true;
   STORE.p = 'kv' + UID + ':';
   loadPrefs();
+  applyWinter();
   if (new URLSearchParams(location.search).get('tab') === 'order') { ui.tab = 'order'; ui.sub = ''; } // кнопка «Открыть покупки» в сообщении бота
   loadDrafts();
   if (restoreSnap()) {
