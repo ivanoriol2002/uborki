@@ -651,13 +651,21 @@ function rub(n) { return (Math.round(Number(n) || 0)).toLocaleString('ru-RU') + 
 function ddmmyy(iso) { return iso ? iso.slice(8, 10) + '.' + iso.slice(5, 7) : ''; }
 function wd(iso) { return ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'][new Date(iso + 'T12:00:00Z').getUTCDay()]; }
 function findItem(key) { return state && state.items.find(i => i.key === key); }
-/** то же правило, что у сервера: '' — успевает, 'tight' — меньше часа до заезда, 'late' — позже заселения */
+/** то же правило, что у сервера: '' — запас 60 мин и больше, 'tight' — меньше часа до заезда, 'late' — в момент заселения или позже */
 function arrivalCheck(it) {
   if (!it.urgent || !it.maidTime) return '';
   const a = hm(it.maidTime), c = hm(it.checkinTime);
   if (a === null || c === null) return '';
   if (a >= c) return 'late';
   return c - a < 60 ? 'tight' : '';
+}
+/** Текст предупреждения Ивану: '' — запас 60 минут и больше (время на уборку не прибавляем). */
+function arrivalText(it) {
+  if (it.started || it.done) return '';
+  const w = arrivalCheck(it);
+  if (!w) return '';
+  const gap = hm(it.checkinTime) - hm(it.maidTime);
+  return w === 'late' ? (gap === 0 ? 'приходит ровно к заезду' : 'позже заезда на ' + minText(-gap)) : 'до заезда всего ' + minText(gap);
 }
 function isLive(st) { return String(st).indexOf('отменена') !== 0 && String(st).indexOf('нет на площадке') !== 0 && String(st).indexOf('нет в Авито') !== 0; }
 
@@ -1263,12 +1271,11 @@ function ownerCard(it) {
   if (it.video) st.push('видео ' + it.video);
   if (it.done) st.push('<b>готово' + (tm(it.done) ? ' ' + esc(tm(it.done)) : ' (засчитано)') + '</b>');
   h += '<div class="steps"><div class="title">Горничная</div><div class="stat">' + st.join(' · ') + '</div>';
-  const f = it.forecast;
-  if (!it.done && f) {
-    if (f.late > 0) h += '<div class="warn">Будет готова около ' + esc(f.ready) + ' — на ' + minText(f.late) + ' позже заезда. Предупредите гостей.</div>';
-    else if (it.urgent) h += '<div class="okline">Будет готова около ' + esc(f.ready) + ' — успевает к заезду.</div>';
-    else h += '<div class="muted" style="margin-top:4px">Будет готова около ' + esc(f.ready) + '</div>';
-  } else if (!it.done && it.urgent && it.date <= addDays(state.today, 1)) h += '<div class="note">Заезд в день выезда, а время прихода не указано.</div>';
+  const f = it.forecast, aw = arrivalText(it);
+  if (aw) h += '<div class="warn">Возможна задержка: горничная будет в ' + esc(it.maidTime) + ', заезд в ' + esc(it.checkinTime) + ' — ' + aw + '. Предупредите гостей.</div>';
+  else if (!it.done && it.urgent && it.maidTime && !it.started) h += '<div class="okline">До заезда больше часа — успевает.</div>';
+  if (!it.done && f) h += '<div class="muted" style="margin-top:4px">Ориентир готовности: около ' + esc(f.ready) + '</div>';
+  else if (!it.done && it.urgent && it.date <= addDays(state.today, 1)) h += '<div class="note">Заезд в день выезда, а время прихода не указано.</div>';
   if (it.comment) h += '<div class="stat">' + ic('note') + ' ' + esc(it.comment) + '</div>';
   if (it.purchases.length) {
     const sum = it.purchases.reduce((s, p) => s + (Number(p.amount) || 0), 0);
@@ -1297,9 +1304,9 @@ function attention() {
   const a = [], o = state.owner, t = state.today, t1 = addDays(t, 1);
   state.items.forEach(it => {
     if (it.skipped || it.done || (it.date !== t && it.date !== t1)) return;
-    const f = it.forecast;
-    if (it.urgent && f && f.late > 0) a.push({ bad: 1, text: it.apartment + ' · ' + it.day + ': будет готова около ' + f.ready + ', заезд в ' + it.checkinTime +
-      ' — позже на ' + minText(f.late), btn: '<button class="mini" data-act="day" data-date="' + it.date + '">Открыть</button>' + chatBtn(it.next) });
+    const aw = arrivalText(it);
+    if (aw) a.push({ bad: 1, text: it.apartment + ' · ' + it.day + ': возможна задержка — горничная будет в ' + it.maidTime + ', заезд в ' + it.checkinTime +
+      ' (' + aw + ')', btn: '<button class="mini" data-act="day" data-date="' + it.date + '">Открыть</button>' + chatBtn(it.next) });
     else if (it.urgent && !it.maidTime && !it.started) a.push({ text: it.apartment + ' · ' + it.day + ': заезд в день выезда, горничная не указала время',
       btn: '<button class="mini" data-act="day" data-date="' + it.date + '">Открыть</button>' });
   });
