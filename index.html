@@ -1212,6 +1212,7 @@ function card(it) {
   }
 
   // одна главная кнопка — следующий шаг
+  mainShown(it.key, it.done ? 'done' : !it.started ? 'start' : !it.video ? 'video' : 'ready');
   if (it.done) {
     const dur = hm(it.started) !== null && hm(it.done) !== null ? hm(it.done) - hm(it.started) : 0;
     h += '<div class="okline">Уборка завершена' + (tm(it.done) ? ' в ' + esc(tm(it.done)) : '') + (dur > 0 ? ' · ' + minText(dur) : '') + '. Спасибо!</div>';
@@ -1251,6 +1252,18 @@ function card(it) {
   if (it.comment) h += '<div class="stat">' + ic('note') + ' ' + esc(it.comment) + '</div>';
   return h + '</div>';
 }
+
+/**
+ * Защита от случайного нажатия: главная кнопка карточки сменилась («Начать» → «Готово», пришло видео и т. п.) —
+ * первые 0,8 секунды новая кнопка не срабатывает. Иначе второй тап двойного нажатия или тап при обновлении экрана
+ * попадает в новую кнопку на том же месте, и уборка сама становится «Готово».
+ */
+const mainAt = {};
+function mainShown(key, act) {
+  const m = mainAt[key];
+  if (!m || m.act !== act) mainAt[key] = { act: act, at: Date.now() };
+}
+function tooSoon(key) { const m = mainAt[key]; return !!m && Date.now() - m.at < 800; }
 
 /* ---------- карточка уборки: Иван ---------- */
 function ownerCard(it) {
@@ -2298,6 +2311,7 @@ document.addEventListener('click', async e => {
     item.maidTime = t; ui.open['tm|' + key] = false; ok();
     return send('time', { key: key, time: t }, key, arrivalCheck(item) ? 'Время сохранено. Иван предупредит гостей' : 'Время сохранено');
   }
+  if ((a === 'start' || a === 'done' || a === 'video') && tooSoon(key)) return; // кнопка только что появилась — это случайный тап
   if (a === 'start') {
     item.started = nowShort(); ok();
     return deferSend('start', { key: key }, key, 'Уборка начата', () => { const x = findItem(key); if (x) x.started = ''; });
